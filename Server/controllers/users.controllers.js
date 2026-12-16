@@ -1,126 +1,103 @@
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
-import { PrismaClient } from "@prisma/client";
+import prisma from "../lib/prisma.js";
+import { AUTH_COOKIE } from "../middlewares/auth.middleware.js";
 
-const prisma = new PrismaClient();
+const SESSION_DAYS = 1;
 
-export const createUser = async (req, res) => {
+const cookieOptions = {
+  httpOnly: true,
+  sameSite: "lax",
+  secure: process.env.NODE_ENV === "production",
+  maxAge: SESSION_DAYS * 24 * 60 * 60 * 1000,
+};
+
+const toPublicUser = (user) => ({
+  id: user.id,
+  userName: user.userName,
+  firstName: user.firstName,
+  lastName: user.lastName,
+  email: user.email,
+});
+
+export const createUser = async (req, res, next) => {
   try {
     const { userName, firstName, lastName, email, password } = req.body;
-    const hashedPassword = bcrypt.hashSync(password, 10);
-    const newUser = await prisma.user.create({
-      data: {
-        userName,
-        firstName,
-        lastName,
-        email,
-        password: hashedPassword,
-      },
+    const hashedPassword = await bcrypt.hash(password, 10);
+    await prisma.user.create({
+      data: { userName, firstName, lastName, email, password: hashedPassword },
     });
     res.status(201).json({ success: true, message: "Registered Successfully" });
-  } catch (e) {
-    res.status(500).json({ success: false, message: "Internal Error" });
+  } catch (error) {
+    next(error);
   }
 };
 
-export const loginUser = async (req, res) => {
-  const { userNameOrEmail, password } = req.body;
+export const loginUser = async (req, res, next) => {
+  const userNameOrEmail =
+    typeof req.body.userNameOrEmail === "string"
+      ? req.body.userNameOrEmail.trim()
+      : "";
+  const password = typeof req.body.password === "string" ? req.body.password : "";
+
+  if (!userNameOrEmail || !password) {
+    return res.status(400).json({
+      success: false,
+      message: "User name/email and password are required",
+    });
+  }
+
   try {
     const user = await prisma.user.findFirst({
       where: {
-        OR: [{ email: userNameOrEmail }, { userName: userNameOrEmail }],
+        OR: [
+          { email: { equals: userNameOrEmail, mode: "insensitive" } },
+          { userName: userNameOrEmail },
+        ],
       },
     });
 
-    if (user && bcrypt.compareSync(password, user.password)) {
-      const payload = {
-        id: user.id,
-        userName: user.userName,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        email: user.email,
-      };
-      const token = jwt.sign(payload, process.env.JWT_SECRET, {
-        expiresIn: "10m",
-      });
-      res.cookie("fly_fishing_access_token", token, { httpOnly: true });
-      res.status(200).json({ success: true, data: payload });
-    } else {
-      res
+    if (!user || !(await bcrypt.compare(password, user.password))) {
+      return res
         .status(400)
-        .json({ success: false, message: "Wrong email or password" });
+        .json({ success: false, message: "Wrong user name/email or password" });
     }
+
+    const payload = toPublicUser(user);
+    const token = jwt.sign(payload, process.env.JWT_SECRET, {
+      expiresIn: `${SESSION_DAYS}d`,
+    });
+    res.cookie(AUTH_COOKIE, token, cookieOptions);
+    res.status(200).json({ success: true, data: payload });
   } catch (error) {
-    res.status(500).json({ success: false, message: "Internal Error" });
+    next(error);
   }
 };
 
-export const addItemToCart = async (req, res) => {
-  const { id } = req.user;
-  const { itemId, quantity } = req.body;
-
-  try {
-    const existingItem = await prisma.cartItem.findFirst({
-      where: { userId: id, itemId },
-    });
-
-    if (existingItem) {
-      const updatedItem = await prisma.cartItem.update({
-        where: { id: existingItem.id },
-        data: { quantity: existingItem.quantity + quantity },
-      });
-      return res.status(200).json({ success: true, data: updatedItem });
-    }
-
-    const newItem = await prisma.cartItem.create({
-      data: {
-        userId: id,
-        itemId,
-        quantity,
-      },
-    });
-
-    res.status(201).json({ success: true, data: newItem });
-  } catch (error) {
-    res.status(500).json({ success: false, message: "Internal Error" });
-  }
+export const logoutUser = (req, res) => {
+  const { maxAge, ...clearOptions } = cookieOptions;
+  res.clearCookie(AUTH_COOKIE, clearOptions);
+  res.status(200).json({ success: true, message: "Logged out" });
 };
 
-export const removeItemFromCart = async (req, res) => {
-  const { id } = req.user;
-  const { itemId } = req.body;
-
+// Returns the logged-in user, or null for a visitor, so the client can restore
+// a session on reload without treating "not logged in" as an error.
+export const getCurrentUser = async (req, res, next) => {
+  const token = req.cookies[AUTH_COOKIE];
+  let payload = null;
   try {
-    const item = await prisma.cartItem.findFirst({
-      where: { userId: id, itemId },
-    });
-
-    if (item) {
-      await prisma.cartItem.delete({
-        where: { id: item.id },
-      });
-      return res.status(200).json({ success: true, message: "Item removed" });
-    }
-
-    res.status(404).json({ success: false, message: "Item not found in cart" });
-  } catch (error) {
-    res.status(500).json({ success: false, message: "Internal Error" });
+    payload = token ? jwt.verify(token, process.env.JWT_SECRET) : null;
+  } catch {
+    res.clearCookie(AUTH_COOKIE);
   }
-};
-
-export const getCartItems = async (req, res) => {
-  const { id } = req.user;
+  if (!payload) return res.status(200).json({ success: true, data: null });
 
   try {
-    const cartItems = await prisma.cartItem.findMany({
-      where: { userId: id },
-      include: {
-        item: true,
-      },
-    });
-
-    res.status(200).json({ success: true, data: cartItems });
+    const user = await prisma.user.findUnique({ where: { id: payload.id } });
+    res
+      .status(200)
+      .json({ success: true, data: user ? toPublicUser(user) : null });
   } catch (error) {
-    res.status(500).json({ success: false, message: "Internal Error" });
+    next(error);
   }
 };

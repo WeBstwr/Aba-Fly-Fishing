@@ -1,5 +1,4 @@
 import "./contact.css";
-import React from "react";
 import { useFormik } from "formik";
 
 const Contact = () => {
@@ -81,7 +80,7 @@ const Contact = () => {
             <h3>why us</h3>
             <p>
               Contact us because we offer the finest handcrafted flies and
-              exceptional customer service. We're always available to provide
+              exceptional customer service. We&apos;re always available to provide
               expert advice, ensuring you have the best tools for a successful
               fishing experience.
             </p>

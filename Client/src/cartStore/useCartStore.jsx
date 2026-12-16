@@ -1,37 +1,64 @@
-// import create from "zustand";
+import { create } from "zustand";
+import { api } from "../utils/api.js";
 
-// const useCartStore = create((set) => ({
-//   cart: [],
-//   addToCart: (item) => set((state) => ({ cart: [...state.cart, item] })),
-//   removeFromCart: (itemName) =>
-//     set((state) => ({
-//       cart: state.cart.filter((item) => item.name !== itemName),
-//     })),
-// }));
+const toCartItem = (fly, quantity) => ({
+  itemId: fly.itemId ?? fly.id,
+  name: fly.name,
+  image: fly.image,
+  description: fly.description ?? "",
+  price: fly.price,
+  quantity,
+});
 
-// export default useCartStore;
-
-import create from "zustand";
-import axios from "axios";
-import { apiBase } from "../utils/config.js";
-
+// The cart lives on the server; this store keeps a copy for the UI.
+// Actions throw on failure so each page can show its own message.
 const useCartStore = create((set) => ({
   cart: [],
+  loading: false,
+  error: null,
+
   fetchCart: async () => {
+    set({ loading: true, error: null });
     try {
-      const response = await axios.get(`${apiBase}/api/cart`, {
-        withCredentials: true,
-      });
-      set({ cart: response.data.data });
+      set({ cart: await api.get("/api/cart"), loading: false });
     } catch (error) {
-      console.error("Error fetching cart items:", error);
+      set({ loading: false, error: error.message });
     }
   },
-  addToCart: (item) => set((state) => ({ cart: [...state.cart, item] })),
-  removeFromCart: (itemName) =>
-    set((state) => ({
-      cart: state.cart.filter((item) => item.name !== itemName),
-    })),
+
+  addToCart: async (fly, quantity = 1) => {
+    set({ cart: await api.post("/api/cart", toCartItem(fly, quantity)) });
+  },
+
+  updateQuantity: async (itemId, quantity) => {
+    const path = `/api/cart/${encodeURIComponent(itemId)}`;
+    set({ cart: await api.patch(path, { quantity }) });
+  },
+
+  removeFromCart: async (itemId) => {
+    set({ cart: await api.delete(`/api/cart/${encodeURIComponent(itemId)}`) });
+  },
+
+  // Turns the whole cart into an order; the server empties the cart.
+  checkout: async () => {
+    const order = await api.post("/api/orders", {});
+    set({ cart: [] });
+    return order;
+  },
+
+  // Buys one fly straight away, without touching the cart.
+  buyNow: (fly, quantity) =>
+    api.post("/api/orders", { items: [toCartItem(fly, quantity)] }),
+
+  reset: () => set({ cart: [], loading: false, error: null }),
 }));
+
+export const cartCount = (cart) =>
+  cart.reduce((sum, item) => sum + item.quantity, 0);
+
+export const cartTotal = (cart) =>
+  cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+
+export const formatPrice = (value) => `$${Number(value).toFixed(2)}`;
 
 export default useCartStore;

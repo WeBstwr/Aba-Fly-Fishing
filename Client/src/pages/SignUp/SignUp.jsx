@@ -1,36 +1,56 @@
 import "./signUp.css";
-import React, { useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useFormik } from "formik";
-import { apiBase } from "../../utils/config.js";
+import useAuthStore from "../../store/authStore.js";
+import { notify } from "../../utils/notify.js";
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const USERNAME_PATTERN = /^[a-zA-Z0-9_]{3,30}$/;
+
+const FIELDS = [
+  { name: "userName", label: "user name", type: "text", autoComplete: "username" },
+  { name: "firstName", label: "first name", type: "text", autoComplete: "given-name" },
+  { name: "lastName", label: "last name", type: "text", autoComplete: "family-name" },
+  { name: "email", label: "email", type: "email", autoComplete: "email" },
+  { name: "password", label: "password", type: "password", autoComplete: "new-password" },
+];
+
+const validate = (values) => {
+  const errors = {};
+  if (!values.userName.trim()) {
+    errors.userName = "User Name is required";
+  } else if (!USERNAME_PATTERN.test(values.userName.trim())) {
+    errors.userName = "3-30 letters, numbers or underscores";
+  }
+  if (!values.firstName.trim()) errors.firstName = "First Name is required";
+  if (!values.lastName.trim()) errors.lastName = "Last Name is required";
+  if (!values.email.trim()) {
+    errors.email = "Email is required";
+  } else if (!EMAIL_PATTERN.test(values.email.trim())) {
+    errors.email = "Enter a valid email address";
+  }
+  if (!values.password) {
+    errors.password = "Password is required";
+  } else if (values.password.length < 6) {
+    errors.password = "Password must be at least 6 characters";
+  }
+  return errors;
+};
 
 const SignUp = () => {
-  // console.log(apiBase);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState("");
   const navigate = useNavigate();
+  const register = useAuthStore((state) => state.register);
 
-  const handleLoginClick = () => {
-    navigate("/");
-  };
-
-  const handleclick = async (formValues) => {
+  const handleRegister = async (formValues) => {
     try {
       setLoading(true);
-      setError(false);
-      const response = await fetch(`${apiBase}/api/users/register`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(formValues),
-      });
-      const data = await response.json();
-      if (data.success === true) {
-        navigate("/");
-      } else {
-        setError(data.message);
-      }
+      setError("");
+      await register(formValues);
+      notify("Account created. Please log in.");
+      navigate("/");
     } catch (e) {
       setError(e.message);
     } finally {
@@ -46,32 +66,10 @@ const SignUp = () => {
       email: "",
       password: "",
     },
-    onSubmit: (values) => {
-      handleclick(values);
-      console.log(values);
-    },
-
-    validate: (formValues) => {
-      let errors = {};
-      if (formValues.userName === "") {
-        errors.userName = "User Name is required";
-      }
-      if (formValues.firstName === "") {
-        errors.firstName = "First Name is required";
-      }
-      if (formValues.lastName === "") {
-        errors.lastName = "Last Name is required";
-      }
-      if (formValues.email === "") {
-        errors.email = "Email is required";
-      }
-      if (formValues.password === "") {
-        errors.password = "Password is required";
-      }
-
-      return errors;
-    },
+    onSubmit: handleRegister,
+    validate,
   });
+
   return (
     <>
       <div className="main-banner">
@@ -87,89 +85,28 @@ const SignUp = () => {
             <h1>Sign Up</h1>
           </div>
           <div className="sign-up-form">
-            <form onSubmit={formik.handleSubmit}>
-              <div className="errors">
-                {formik.touched.userName &&
-                  formik.errors &&
-                  formik.errors.userName && <p>{formik.errors.userName}</p>}
-              </div>
-              <div className="sign-up-form-name">
-                <label htmlFor="name">user name</label>
-                <input
-                  type="text"
-                  name="userName"
-                  id="userName"
-                  value={formik.values.userName}
-                  onChange={formik.handleChange}
-                  onBlur={formik.handleBlur}
-                />
-              </div>
-              <div className="errors">
-                {formik.touched.firstName && formik.errors.firstName && (
-                  <p>{formik.errors.firstName}</p>
-                )}
-              </div>
-              <div className="sign-up-form-name">
-                <label htmlFor="name">first name</label>
-                <input
-                  type="text"
-                  name="firstName"
-                  id="firstName"
-                  value={formik.values.firstName}
-                  onChange={formik.handleChange}
-                  onBlur={formik.handleBlur}
-                />
-              </div>
-              <div className="errors">
-                {formik.touched.lastName && formik.errors.lastName && (
-                  <p>{formik.errors.lastName}</p>
-                )}
-              </div>
-              <div className="sign-up-form-name">
-                <label htmlFor="name">last name</label>
-                <input
-                  type="text"
-                  name="lastName"
-                  id="lastName"
-                  value={formik.values.lastName}
-                  onChange={formik.handleChange}
-                  onBlur={formik.handleBlur}
-                />
-              </div>
-
-              <div className="errors">
-                {formik.touched.email && formik.errors.email && (
-                  <p>{formik.errors.email}</p>
-                )}
-              </div>
-              <div className="sign-up-form-name">
-                <label htmlFor="name">email</label>
-                <input
-                  type="email"
-                  name="email"
-                  id="email"
-                  value={formik.values.email}
-                  onChange={formik.handleChange}
-                  onBlur={formik.handleBlur}
-                />
-              </div>
-
-              <div className="errors">
-                {formik.touched.password && formik.errors.password && (
-                  <p>{formik.errors.password}</p>
-                )}
-              </div>
-              <div className="sign-up-form-name">
-                <label htmlFor="name">password</label>
-                <input
-                  type="password"
-                  name="password"
-                  id="password"
-                  value={formik.values.password}
-                  onChange={formik.handleChange}
-                  onBlur={formik.handleBlur}
-                />
-              </div>
+            <form onSubmit={formik.handleSubmit} noValidate>
+              {FIELDS.map(({ name, label, type, autoComplete }) => (
+                <div key={name}>
+                  <div className="errors">
+                    {formik.touched[name] && formik.errors[name] && (
+                      <p>{formik.errors[name]}</p>
+                    )}
+                  </div>
+                  <div className="sign-up-form-name">
+                    <label htmlFor={name}>{label}</label>
+                    <input
+                      type={type}
+                      name={name}
+                      id={name}
+                      autoComplete={autoComplete}
+                      value={formik.values[name]}
+                      onChange={formik.handleChange}
+                      onBlur={formik.handleBlur}
+                    />
+                  </div>
+                </div>
+              ))}
               <div className="sign-up-submit">
                 <button type="submit" disabled={loading}>
                   {loading ? "please wait..." : "register"}
@@ -177,12 +114,12 @@ const SignUp = () => {
               </div>
             </form>
           </div>
+          {error && <p className="error form-error">{error}</p>}
           <div className="sign-up-form-title">
             <h1>
-              or <button onClick={handleLoginClick}>log in</button>
+              or <button onClick={() => navigate("/")}>log in</button>
             </h1>
           </div>
-          <p className="error">{error && error}</p>
         </div>
       </div>
     </>

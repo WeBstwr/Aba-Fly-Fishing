@@ -1,4 +1,3 @@
-import React from "react";
 import { useNavigate } from "react-router-dom";
 import FliesList from "../FliesList.jsx";
 import hatchesData from "../../../data/hatchesData.js"

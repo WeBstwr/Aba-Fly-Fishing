@@ -1,44 +1,19 @@
-// import { Link } from "react-router-dom";
-// import "./header.css";
-
-// const HeaderBottom = () => {
-//   return (
-//     <div className="header-btm">
-//       <nav className="header-nav">
-//         <ol className="header-nav-list">
-//           <li className="header-nav-item">
-//             <Link to="/">home</Link>
-//           </li>
-//           <li className="header-nav-item">
-//             <Link to="/Flies">flies</Link>
-//           </li>
-//           <li className="header-nav-item">
-//             <Link to="/Contact">contact</Link>
-//           </li>
-//           <li className="header-nav-item">
-//             <Link to="/Cart">cart</Link>
-//           </li>
-//           <li className="header-nav-item">
-//             <Link to="/Profile">profile</Link>
-//           </li>
-//           <li className="header-nav-item">
-//             <Link to="/signUp">SignUp</Link>
-//           </li>
-//         </ol>
-//       </nav>
-//     </div>
-//   );
-// };
-
-// export default HeaderBottom;
-
-// src/components/Header/HeaderBottom.jsx
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import "./header.css";
-import useAuthStore from "../../store/authStore"; // import the store
+import useAuthStore from "../../store/authStore.js";
+import useCartStore, { cartCount } from "../../cartStore/useCartStore.jsx";
+import { notify } from "../../utils/notify.js";
 
 const HeaderBottom = () => {
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated); // get auth state
+  const navigate = useNavigate();
+  const { isAuthenticated, logout } = useAuthStore();
+  const itemsInCart = useCartStore((state) => cartCount(state.cart));
+
+  const handleLogout = async () => {
+    await logout();
+    notify("You have logged out");
+    navigate("/");
+  };
 
   return (
     <div className="header-btm">
@@ -54,15 +29,30 @@ const HeaderBottom = () => {
             <Link to="/Contact">contact</Link>
           </li>
           <li className="header-nav-item">
-            <Link to="/Cart">cart</Link>
+            <Link to="/Cart">
+              cart{isAuthenticated && itemsInCart > 0 ? ` (${itemsInCart})` : ""}
+            </Link>
           </li>
-          <li className="header-nav-item">
-            <Link to="/Profile">profile</Link>
-          </li>
-          {!isAuthenticated && (
-            <li className="header-nav-item">
-              <Link to="/SignUp">SignUp</Link>
-            </li>
+          {isAuthenticated ? (
+            <>
+              <li className="header-nav-item">
+                <Link to="/Profile">profile</Link>
+              </li>
+              <li className="header-nav-item">
+                <button type="button" onClick={handleLogout}>
+                  log out
+                </button>
+              </li>
+            </>
+          ) : (
+            <>
+              <li className="header-nav-item">
+                <Link to="/">log in</Link>
+              </li>
+              <li className="header-nav-item">
+                <Link to="/SignUp">sign up</Link>
+              </li>
+            </>
           )}
         </ol>
       </nav>

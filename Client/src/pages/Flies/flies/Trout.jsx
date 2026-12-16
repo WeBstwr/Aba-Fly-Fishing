@@ -1,4 +1,3 @@
-import React from "react";
 
 function Trout() {
   return <div>Trout</div>;

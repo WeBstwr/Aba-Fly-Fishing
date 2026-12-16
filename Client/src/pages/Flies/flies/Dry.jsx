@@ -1,4 +1,3 @@
-import React from "react";
 import { useNavigate } from "react-router-dom";
 import FliesList from "../FliesList.jsx";
 import dryData from "../../../data/dryData.js";

@@ -1,9 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -15,24 +9,59 @@ datasource db {
 
 model User {
   id        String     @id @default(uuid())
-  userName  String
+  userName  String     @unique
   firstName String
   lastName  String
   email     String     @unique
   password  String
   cartItems CartItem[]
+  orders    Order[]
 
   @@map("users_table")
 }
 
+// A fly the user has put in their cart. `itemId` is the fly's id in the
+// client catalogue; name, image, description and price are a snapshot of it.
 model CartItem {
-  id          String @id @default(uuid())
+  id          String   @id @default(uuid())
   userId      String
+  itemId      String
   name        String
   image       String
   description String
+  price       Float
+  quantity    Int      @default(1)
+  createdAt   DateTime @default(now())
 
-  user User @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@unique([userId, itemId])
   @@map("cart_items_table")
+}
+
+model Order {
+  id        String      @id @default(uuid())
+  userId    String
+  total     Float
+  status    String      @default("pending")
+  createdAt DateTime    @default(now())
+  items     OrderItem[]
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("orders_table")
+}
+
+model OrderItem {
+  id       String @id @default(uuid())
+  orderId  String
+  itemId   String
+  name     String
+  image    String
+  price    Float
+  quantity Int
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("order_items_table")
 }

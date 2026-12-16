@@ -24,7 +24,7 @@
   color: var(--first-color);
 }
 
-@media screen and(max-width: 53.125em) {
+@media screen and (max-width: 53.125em) {
   .flies {
     flex-direction: column;
   }
@@ -45,7 +45,7 @@
   left: 0;
 }
 
-@media screen and(max-width: 53.125em) {
+@media screen and (max-width: 53.125em) {
   .flies-category {
     position: relative;
     margin: 0;
@@ -99,7 +99,7 @@
   width: 100%;
 }
 
-@media screen and(max-width: 53.125em) {
+@media screen and (max-width: 53.125em) {
   .flies-container {
     margin-left: 0;
     margin-top: 45rem;
@@ -158,4 +158,38 @@
   text-decoration: none;
   text-transform: capitalize;
   margin-bottom: 2rem;
+}
+
+.fly .fly-price {
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: var(--first-color);
+  padding: 0 1rem 1.5rem;
+}
+
+.flies-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  min-height: 50vh;
+  margin-left: 38rem;
+  text-align: center;
+  color: var(--first-color);
+}
+
+.flies-intro h2 {
+  font-size: 3rem;
+  text-transform: capitalize;
+}
+
+.flies-intro p {
+  font-size: 1.8rem;
+}
+
+@media screen and (max-width: 53.125em) {
+  .flies-intro {
+    margin-left: 0;
+  }
 }
