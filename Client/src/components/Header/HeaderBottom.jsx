@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import "./header.css";
 import useAuthStore from "../../store/authStore.js";
 import useCartStore, { cartCount } from "../../cartStore/useCartStore.jsx";
@@ -20,23 +20,23 @@ const HeaderBottom = () => {
       <nav className="header-nav">
         <ol className="header-nav-list">
           <li className="header-nav-item">
-            <Link to="/Home">home</Link>
+            <NavLink to="/Home">home</NavLink>
           </li>
           <li className="header-nav-item">
-            <Link to="/Flies">flies</Link>
+            <NavLink to="/Flies">flies</NavLink>
           </li>
           <li className="header-nav-item">
-            <Link to="/Contact">contact</Link>
+            <NavLink to="/Contact">contact</NavLink>
           </li>
           <li className="header-nav-item">
-            <Link to="/Cart">
+            <NavLink to="/Cart">
               cart{isAuthenticated && itemsInCart > 0 ? ` (${itemsInCart})` : ""}
-            </Link>
+            </NavLink>
           </li>
           {isAuthenticated ? (
             <>
               <li className="header-nav-item">
-                <Link to="/Profile">profile</Link>
+                <NavLink to="/Profile">profile</NavLink>
               </li>
               <li className="header-nav-item">
                 <button type="button" onClick={handleLogout}>
@@ -47,10 +47,10 @@ const HeaderBottom = () => {
           ) : (
             <>
               <li className="header-nav-item">
-                <Link to="/">log in</Link>
+                <NavLink to="/" end>log in</NavLink>
               </li>
               <li className="header-nav-item">
-                <Link to="/SignUp">sign up</Link>
+                <NavLink to="/SignUp">sign up</NavLink>
               </li>
             </>
           )}

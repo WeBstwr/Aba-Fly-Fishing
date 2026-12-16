@@ -46,6 +46,14 @@
   background-color: var(--fourth-color);
 }
 
+/* The page you are on: dark button with light text, the reverse of the rest. */
+.header-nav-item a.active,
+.header-nav-item a.active:hover {
+  background-color: var(--first-color);
+  color: var(--fourth-color);
+  box-shadow: 0 0 0 2px var(--third-color);
+}
+
 .header-nav-item button {
   background-color: var(--fifth-color);
   border: none;
