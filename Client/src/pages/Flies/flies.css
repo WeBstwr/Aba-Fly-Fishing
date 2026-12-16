@@ -92,6 +92,20 @@
   font-weight: 600;
   color: var(--first-color);
   cursor: pointer;
+  padding: 0.2rem 1.5rem;
+  border-radius: 10px;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.flies-names a:hover {
+  background-color: var(--fifth-color);
+}
+
+/* The category you are viewing: same colours as the "Category" label. */
+.flies-names a.active,
+.flies-names a.active:hover {
+  background-color: var(--second-color);
+  color: var(--fourth-color);
 }
 
 .flies-container {

@@ -1,4 +1,4 @@
-import { Outlet, Link } from "react-router-dom";
+import { Outlet, NavLink } from "react-router-dom";
 import "./flies.css";
 
 const FliesLayout = () => {
@@ -7,9 +7,9 @@ const FliesLayout = () => {
       <div className="flies-category">
         <h3>Category</h3>
         <div className="flies-names">
-          <Link to="Nymphs">Nymphs</Link>
-          <Link to="Bass">Bass</Link>
-          <Link to="Dry">Dry</Link>
+          <NavLink to="/Flies/Nymphs">Nymphs</NavLink>
+          <NavLink to="/Flies/Bass">Bass</NavLink>
+          <NavLink to="/Flies/Dry">Dry</NavLink>
         </div>
       </div>
       <div className="flies-content">
